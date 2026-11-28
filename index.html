@@ -43,6 +43,8 @@ button,input{font:inherit;color:inherit}
 .hrow{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--card);border-radius:12px;margin-bottom:8px;font-size:15px}
 .hrow small{color:var(--mut);display:block;margin-top:2px}
 .hrow b{white-space:nowrap}
+.offl{text-align:center;font-size:13px;color:var(--mut);margin-top:14px}
+.offl.ok{color:var(--ok)}
 .link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:8px}
 
 /* ---------- match ---------- */
@@ -99,6 +101,7 @@ let S = null;               // current match (null = setup screen)
 let hist = [];              // finished matches
 let cfg = { n0:'ทีม A', n1:'ทีม B', target:21 };
 let toastTimer = null;
+let offlineReady = false;
 
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch { S = null; }
 try { hist = JSON.parse(localStorage.getItem(HKEY)) || []; } catch { hist = []; }
@@ -231,6 +234,7 @@ function renderSetup() {
     <div class="field"><label>ทีม / ผู้เล่น ขวา</label><input type="text" id="n1" value="${esc(cfg.n1)}" maxlength="24" autocomplete="off"></div>
     <div class="field"><label>แต้มต่อเกม</label>${seg('target', [[21, '21 แต้ม'], [15, '15 แต้ม']], cfg.target)}</div>
         <button class="big" data-act="start">▶ เริ่มแข่ง (เริ่มจับเวลา)</button>
+    <div id="offline" class="offl">${offlineReady ? '✓ พร้อมใช้งานออฟไลน์' : '⏳ กำลังเตรียมโหมดออฟไลน์… (ต้องเปิดแอปตอนมีเน็ตก่อน 1 ครั้ง)'}</div>
     ${hist.length ? `<div class="hist"><h2>แมตช์ที่ผ่านมา</h2>${hist.map(h => `
       <div class="hrow"><div>${esc(h.names[0])} vs ${esc(h.names[1])}
         <small>${new Date(h.ts).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} · ${fmt(h.dur || 0)} · ${h.games.map(g => g.join('-')).join(', ')}</small></div>
@@ -317,7 +321,11 @@ document.addEventListener('click', e => {
 
 render();
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  const mark = () => { offlineReady = true; const o = document.getElementById('offline'); if (o) { o.textContent = '✓ พร้อมใช้งานออฟไลน์'; o.classList.add('ok'); } };
+  const fail = () => { const o = document.getElementById('offline'); if (o) o.textContent = '⚠ ออฟไลน์ยังไม่พร้อม (ต้องใช้ผ่านเว็บ https)'; };
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(mark).catch(fail));
+} else if (document.getElementById('offline')) document.getElementById('offline').textContent = '⚠ เบราว์เซอร์นี้ไม่รองรับโหมดออฟไลน์';
 })();
 </script>
 </body>

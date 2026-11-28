@@ -1,6 +1,6 @@
 // Offline cache: serve from cache first, refresh in background.
 // Bump VERSION when you want to force every device to drop the old cache.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'badminton-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
