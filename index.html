@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="นับแต้มแบด">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏸</text></svg>">
+<title>นับแต้มแบดมินตัน</title>
+<style>
+:root{
+  --bg:#0b1220; --card:#131c2e; --line:#24324d; --text:#f4f7fb; --mut:#8b9ab3;
+  --a:#2f7df6; --a-d:#16346b; --b:#f26b3a; --b-d:#6b2a14; --ok:#34d399;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai","Sarabun",sans-serif;
+  overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+
+/* ---------- setup ---------- */
+.setup{flex:1;overflow:auto;padding:20px;max-width:560px;width:100%;margin:0 auto}
+.setup h1{font-size:26px;margin:8px 0 18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+.field input[type=text]{width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);user-select:text;-webkit-user-select:text}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:14px 8px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.seg button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
+.big{width:100%;padding:18px;font-size:20px;font-weight:700;border:0;border-radius:14px;background:var(--ok);color:#052e1f;cursor:pointer;margin-top:8px}
+.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.hist{margin-top:28px}
+.hist h2{font-size:15px;color:var(--mut);font-weight:600;margin:0 0 8px}
+.hrow{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--card);border-radius:12px;margin-bottom:8px;font-size:15px}
+.hrow small{color:var(--mut);display:block;margin-top:2px}
+.hrow b{white-space:nowrap}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:8px}
+
+/* ---------- match ---------- */
+.top{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 12px;font-size:15px;color:var(--mut);flex-wrap:wrap;min-height:40px}
+.top .wins{font-size:20px;font-weight:800;color:var(--text);letter-spacing:1px}
+.clock{font-variant-numeric:tabular-nums;color:var(--text);font-weight:700;font-size:15px}
+.chip{background:var(--card);border-radius:999px;padding:3px 10px;font-size:13px}
+.panels{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}
+.panel{position:relative;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;overflow:hidden;transition:transform .06s;min-height:0}
+.panel:active{transform:scale(.985)}
+.panel.t0{background:var(--a-d)} .panel.t1{background:var(--b-d)}
+.panel.srv.t0{box-shadow:inset 0 0 0 5px var(--a)} .panel.srv.t1{box-shadow:inset 0 0 0 5px var(--b)}
+.pname{font-size:clamp(18px,3.4vmin,32px);font-weight:700;padding:0 12px;text-align:center;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-weight:900;line-height:1;font-variant-numeric:tabular-nums;font-size:min(46vh,26vw)}
+.srvline{height:30px;font-size:clamp(14px,2.6vmin,22px);display:flex;align-items:center;gap:6px;color:#fff}
+.badge{height:30px;display:flex;align-items:center}
+.badge span{background:#fff;color:#111;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px;letter-spacing:.5px}
+.badge span.m{background:#facc15}
+.bar{display:flex;gap:8px;padding:8px}
+.bar button{flex:1;padding:14px 6px;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.bar button:disabled{opacity:.35}
+@media (orientation:portrait){
+  .panels{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .score{font-size:min(30vh,50vw)}
+}
+
+/* ---------- overlay / toast ---------- */
+.ov{position:fixed;inset:0;background:rgba(5,9,18,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;max-width:460px;width:100%;text-align:center}
+.card h2{margin:0 0 6px;font-size:26px}
+.card p{margin:4px 0 18px;color:var(--mut);font-size:16px}
+.card .final{font-size:42px;font-weight:900;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.card .row{display:flex;gap:8px;margin-top:10px}
+.card .row button{flex:1;padding:14px 8px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:16px}
+.toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#facc15;color:#111;font-weight:800;
+  padding:14px 26px;border-radius:16px;font-size:22px;z-index:20;box-shadow:0 10px 40px rgba(0,0,0,.5);
+  animation:pop .25s ease-out;pointer-events:none}
+@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(() => {
+'use strict';
+const KEY = 'badminton-scoreboard-v1';
+const HKEY = 'badminton-history-v1';
+const $app = document.getElementById('app');
+
+/* ---------- state ---------- */
+let S = null;               // current match (null = setup screen)
+let hist = [];              // finished matches
+let cfg = { n0:'ทีม A', n1:'ทีม B', target:21 };
+let toastTimer = null;
+
+try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch { S = null; }
+try { hist = JSON.parse(localStorage.getItem(HKEY)) || []; } catch { hist = []; }
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY + '-cfg')) || {}); } catch {}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap = t => t === 15 ? 21 : 30;
+
+function save() {
+  try {
+    if (S) localStorage.setItem(KEY, JSON.stringify(S)); else localStorage.removeItem(KEY);
+    localStorage.setItem(HKEY, JSON.stringify(hist));
+    localStorage.setItem(KEY + '-cfg', JSON.stringify(cfg));
+  } catch {}
+}
+
+/* ---------- rules ---------- */
+function wouldWin(m, t) {            // does the next point end the game for t?
+  const n = m.scores[t] + 1, o = m.scores[1 - t];
+  return (n >= m.target && n - o >= 2) || n === m.cap;
+}
+
+function newMatch() {
+  S = {
+    id: Date.now(), names: [cfg.n0.trim() || 'ทีม A', cfg.n1.trim() || 'ทีม B'],
+    target: cfg.target, cap: cap(cfg.target),
+    scores: [0, 0], wins: [0, 0], games: [], flip: false, startedAt: Date.now(), endedAt: null,
+    phase: 'play', winner: null, stack: [], ts: Date.now()
+  };
+  commit();
+}
+
+function snap() {
+  const { stack, ...rest } = S;
+  S.stack.push(JSON.stringify(rest));
+  if (S.stack.length > 300) S.stack.shift();
+}
+
+function point(t) {
+  if (!S || S.phase !== 'play') return;
+  snap();
+  const m = S, o = 1 - t;
+  const ended = wouldWin(m, t);
+  m.scores[t]++;
+  vib(12);
+  if (ended) {
+    m.games.push([m.scores[0], m.scores[1]]);
+    m.wins[t]++;
+    m.phase = 'gameend';
+    vib([40, 40, 80]);
+  }
+  commit();
+}
+
+function nextGame() {
+  const m = S; if (m.phase !== 'gameend') return;
+  snap();
+    m.scores = [0, 0]; m.flip = !m.flip; m.phase = 'play';
+  commit();
+}
+
+function undo() {
+  if (!S || !S.stack.length) return;
+  const stack = S.stack;
+  S = { ...JSON.parse(stack.pop()), stack };
+  commit();
+}
+
+function finishMatch() {
+  if (!S || S.phase !== 'gameend') return;
+  snap();
+  S.phase = 'matchend'; S.endedAt = Date.now();
+  S.winner = S.wins[0] === S.wins[1] ? null : (S.wins[0] > S.wins[1] ? 0 : 1);
+  commit();
+}
+
+function swapSides() { snap(); S.flip = !S.flip; commit(); }
+
+function commit() {
+  // keep history in sync with finished state
+  hist = hist.filter(h => !S || h.id !== S.id);
+  if (S && S.phase === 'matchend') {
+    hist.unshift({ id: S.id, ts: Date.now(), names: S.names, games: S.games, wins: S.wins, winner: S.winner, dur: S.endedAt - S.startedAt });
+    hist = hist.slice(0, 30);
+  }
+  save(); render();
+}
+
+function endToSetup() {
+  if (S && S.phase !== 'matchend' && (S.scores[0] || S.scores[1] || S.games.length) &&
+      !confirm('ออกจากแมตช์นี้? คะแนนปัจจุบันจะหายไป')) return;
+  if (S) { cfg.n0 = S.names[0]; cfg.n1 = S.names[1]; }
+  S = null; save(); render();
+}
+
+/* ---------- helpers ---------- */
+function vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  document.body.appendChild(d);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => d.remove(), 3200);
+}
+let wl = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.onrelease = () => wl = null; } } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S) keepAwake(); });
+
+/* ---------- timer ---------- */
+const elapsed = () => S ? (S.endedAt || Date.now()) - S.startedAt : 0;
+function fmt(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+setInterval(() => { const c = document.getElementById('clock'); if (c && S) c.textContent = '⏱ ' + fmt(elapsed()); }, 500);
+
+/* ---------- render ---------- */
+function render() { S ? renderMatch() : renderSetup(); }
+
+function renderSetup() {
+  const seg = (name, opts, cur) => `<div class="seg">${opts.map(([v, l]) =>
+    `<button data-act="cfg" data-k="${name}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const resume = '';
+  $app.innerHTML = `
+  <div class="setup">
+    <h1>🏸 นับแต้มแบดมินตัน</h1>
+    <div class="field"><label>ทีม / ผู้เล่น ซ้าย</label><input type="text" id="n0" value="${esc(cfg.n0)}" maxlength="24" autocomplete="off"></div>
+    <div class="field"><label>ทีม / ผู้เล่น ขวา</label><input type="text" id="n1" value="${esc(cfg.n1)}" maxlength="24" autocomplete="off"></div>
+    <div class="field"><label>แต้มต่อเกม</label>${seg('target', [[21, '21 แต้ม'], [15, '15 แต้ม']], cfg.target)}</div>
+        <button class="big" data-act="start">▶ เริ่มแข่ง (เริ่มจับเวลา)</button>
+    ${hist.length ? `<div class="hist"><h2>แมตช์ที่ผ่านมา</h2>${hist.map(h => `
+      <div class="hrow"><div>${esc(h.names[0])} vs ${esc(h.names[1])}
+        <small>${new Date(h.ts).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} · ${fmt(h.dur || 0)} · ${h.games.map(g => g.join('-')).join(', ')}</small></div>
+        <b>${h.wins[0]}–${h.wins[1]}</b></div>`).join('')}
+      <div style="text-align:center"><button class="link" data-act="clearhist">ล้างประวัติ</button></div></div>` : ''}
+  </div>`;
+}
+
+function renderMatch() {
+  keepAwake();
+  const m = S, order = m.flip ? [1, 0] : [0, 1];
+  const playing = m.phase === 'play';
+  const panel = t => {
+    
+    const gp = playing && wouldWin(m, t);
+    return `
+    <div class="panel t${t}" role="button" data-act="point" data-t="${t}">
+      <div class="pname">${esc(m.names[t])}</div>
+      <div class="score">${m.scores[t]}</div>
+      <div class="badge">${gp ? '<span>GAME POINT</span>' : ''}</div>
+    </div>`;
+  };
+  const prev = m.games.map(g => `<span class="chip">${g[0]}-${g[1]}</span>`).join('');
+  let overlay = '';
+  if (m.phase === 'gameend') {
+    const g = m.games[m.games.length - 1], w = g[0] > g[1] ? 0 : 1;
+    overlay = `<div class="ov"><div class="card">
+      <h2>จบเกมที่ ${m.games.length}</h2>
+      <div class="final">${g[0]} – ${g[1]}</div>
+      <p>${esc(m.names[w])} ชนะเกมนี้ · รวม ${m.wins[0]}–${m.wins[1]}<br>เกมถัดไปสลับข้างอัตโนมัติ</p>
+      <button class="big" data-act="next" style="margin-top:0">เริ่มเกมที่ ${m.games.length + 1}</button>
+      <div class="row"><button data-act="undo">↶ แก้แต้มสุดท้าย</button><button data-act="finish">🏁 จบแมตช์</button></div>
+    </div></div>`;
+  } else if (m.phase === 'matchend') {
+    overlay = `<div class="ov"><div class="card">
+      <h2>${m.winner === null ? '🤝 เสมอกัน' : '🏆 ' + esc(m.names[m.winner]) + ' ชนะ!'}</h2>
+      <div class="final">${m.wins[0]} – ${m.wins[1]}</div>
+      <p>${m.games.map(g => g.join('-')).join(' · ')}<br>⏱ เวลาแข่ง ${fmt(elapsed())}</p>
+      <button class="big" data-act="rematch" style="margin-top:0">แข่งใหม่ (ผู้เล่นเดิม)</button>
+      <div class="row"><button data-act="undo">↶ แก้แต้มสุดท้าย</button><button data-act="menu">ตั้งค่า</button></div>
+    </div></div>`;
+  }
+  $app.innerHTML = `
+    <div class="top">
+      <span class="chip clock" id="clock">⏱ ${fmt(elapsed())}</span>
+      <span>เกม ${m.games.length + (playing ? 1 : 0)}</span>
+      <span class="wins">${m.wins[order[0]]} – ${m.wins[order[1]]}</span>
+      ${prev}
+    </div>
+    <div class="panels">${order.map(panel).join('')}</div>
+    <div class="bar">
+      <button data-act="undo" ${m.stack.length ? '' : 'disabled'}>↶ ย้อนแต้ม</button>
+      <button data-act="swap">⇄ สลับข้าง</button>
+      <button data-act="menu">☰ เมนู</button>
+    </div>${overlay}`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'point') point(Number(el.dataset.t));
+  else if (a === 'undo') undo();
+  else if (a === 'swap') swapSides();
+  else if (a === 'next') nextGame();
+  else if (a === 'finish') finishMatch();
+  else if (a === 'menu') endToSetup();
+  else if (a === 'rematch') { cfg.n0 = S.names[0]; cfg.n1 = S.names[1]; newMatch(); }
+  else if (a === 'start') {
+    cfg.n0 = document.getElementById('n0').value; cfg.n1 = document.getElementById('n1').value;
+    newMatch(); keepAwake();
+  }
+  else if (a === 'cfg') {
+    cfg.n0 = document.getElementById('n0').value; cfg.n1 = document.getElementById('n1').value;
+    const k = el.dataset.k, v = el.dataset.v;
+    cfg[k] = Number(v);
+    save(); renderSetup();
+  }
+  else if (a === 'clearhist') { if (confirm('ล้างประวัติทั้งหมด?')) { hist = []; save(); render(); } }
+});
+
+// block pinch / double-tap zoom on iOS
+['gesturestart', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+
+render();
+})();
+</script>
+</body>
+</html>
